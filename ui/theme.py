@@ -54,6 +54,8 @@ QLabel#Title { font-size: 20px; font-weight: 700; color: %(title)s; padding: 2px
 QLabel#BrandTitle { font-size: 16px; font-weight: 700; color: %(brand)s; }
 QLabel#CardTitle { font-size: 14px; font-weight: 600; color: %(title)s; }
 QLabel#CardSub, QLabel#Breadcrumb { color: %(cardsub)s; font-size: 13px; }
+QLabel#LoginError, QLabel#McError { color: #f87171; font-size: 13px; font-weight: 600; }
+QLabel#McOk { color: %(accent)s; font-size: 13px; font-weight: 600; }
 QLabel#MetricValue { color: %(metric)s; font-size: 21px; font-weight: 700; padding: 3px 0; }
 QLabel#FolioBadge { color: %(accent)s; font-size: 13px; font-weight: 600; }
 QFrame#Sidebar { background: %(sidebar_bg)s; border-right: 1px solid %(sidebar_border)s; }

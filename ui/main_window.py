@@ -5,7 +5,6 @@ from PySide6.QtCore import QPoint, QPointF, QSize, Qt, Signal, QUrl
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
-    QIcon,
     QKeySequence,
     QPainter,
     QPen,
@@ -46,7 +45,7 @@ from ui.layouts import (
     install_visual_policy, scroll_page,
 )
 
-from config.branding import APP_AUTHOR, APP_NAME, app_icon_path, app_logo_path
+from config.branding import APP_AUTHOR, APP_NAME, app_logo_path
 from config.settings import ConfigManager
 from database.db_manager import DatabaseManager
 from integrations.printer_58mm import (
@@ -64,7 +63,8 @@ except Exception:
 
     def generar_imagen_ticket(orden, config, ruta_destino):  # type: ignore
         return None
-from ui.icons import icono
+from core.licensing import LicenseStore, LicensingService
+from ui.icons import cargar_icono_app, icono
 from ui.theme import (
     PALETAS_TEMAS,
     GestorTemas,
@@ -565,7 +565,8 @@ def _columna(espacio: int = 12) -> QVBoxLayout:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db: DatabaseManager, config: ConfigManager):
+    def __init__(self, db: DatabaseManager, config: ConfigManager,
+                 licensing: LicensingService | None = None):
         super().__init__()
         self.db = db
         self.config = config
@@ -576,6 +577,12 @@ class MainWindow(QMainWindow):
             carpeta_datos,
             str(config.get("android", "ruta_adb", "") or ""),
         )
+        # Licencia local por HWID: la ventana la crea main.py tras el login;
+        # si no llega (uso interno/auditoría), se genera la default en data/.
+        if licensing is None:
+            licensing = LicensingService(
+                LicenseStore(os.path.join(carpeta_datos, "license.json")))
+        self.licensing = licensing
         self.inventario_desbloqueado: bool = False
         self._ultimo_diag_adb: dict | None = None
         self._apps_malware_cache: list[dict] = []
@@ -585,6 +592,10 @@ class MainWindow(QMainWindow):
 
         self.atajo_modo_maestro = QShortcut(QKeySequence("Ctrl+P"), self)
         self.atajo_modo_maestro.activated.connect(self._abrir_modo_maestro)
+
+        # Atajo OCULTO Ctrl+M → credenciales del negocio (solo sesión maestra).
+        self.atajo_credenciales = QShortcut(QKeySequence("Ctrl+M"), self)
+        self.atajo_credenciales.activated.connect(self._abrir_credenciales_negocio)
 
         nombre_negocio = self.config.get("identidad", "nombre_establecimiento", "ABCell")
         self.setWindowTitle(f"{APP_NAME} — {nombre_negocio} — Taller")
@@ -625,7 +636,9 @@ class MainWindow(QMainWindow):
 
     def _aplicar_icono_abcell(self):
         # La marca del programa no depende del logo personalizado de los tickets.
-        self.setWindowIcon(QIcon(str(app_icon_path())))
+        # Cargador robusto: ICO multirresolución o PNG embebido (barra de tareas
+        # nunca queda sin icono, incluso si el empaquetado no incluye el ICO).
+        self.setWindowIcon(cargar_icono_app())
 
     # --- Gestor de temas (centralizado en ui.theme) ---
     def _gestor_temas(self) -> GestorTemas:
@@ -3869,6 +3882,24 @@ class MainWindow(QMainWindow):
         for widget in (titulo, ayuda, btn_ordenes, btn_base, btn_codigo, btn_cerrar):
             lay.addWidget(widget)
         dlg.exec()
+
+    def _abrir_credenciales_negocio(self):
+        """Ctrl+M: fijar usuario/clave del negocio para ESTA PC (HWID).
+
+        Solo está disponible con la sesión del usuario maestro; no tiene
+        botón ni opción visible en la configuración.
+        """
+        if not self.licensing.session_is_master:
+            QMessageBox.information(
+                self,
+                "Credenciales del negocio",
+                "Esta acción es solo del usuario maestro (nato). "
+                "Inicia sesión con el usuario maestro para usarla.",
+            )
+            return
+        from ui.master_credentials_dialog import MasterCredentialsDialog
+
+        MasterCredentialsDialog(self.licensing, self).exec()
 
     def _confirmar_borrado(self, titulo: str, texto: str) -> bool:
         si_no = QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No

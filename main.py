@@ -1,14 +1,16 @@
 import os
 import shutil
 import sys
-from PySide6.QtWidgets import QApplication
-from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication, QDialog
 
-from config.branding import APP_ID, APP_NAME, app_icon_path
+from config.branding import APP_ID, APP_NAME
 
 from config.settings import ConfigManager
+from ui.icons import cargar_icono_app
+from ui.login_dialog import LoginDialog
 from ui.main_window import MainWindow
 
+from core.licensing import LicenseStore, LicensingService
 from database.db_manager import DatabaseManager
 
 
@@ -69,14 +71,24 @@ def main():
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     app.setOrganizationName("ABCell")
-    app.setWindowIcon(QIcon(str(app_icon_path())))
+    # Icono robusto: ICO multirresolución o PNG embebido (nunca queda vacío).
+    app.setWindowIcon(cargar_icono_app())
 
     carpeta_datos = obtener_carpeta_datos()
     config = ConfigManager(os.path.join(carpeta_datos, "config.json"))
     db = DatabaseManager(os.path.join(carpeta_datos, "abcell_taller.db"))
     db.init_db()
 
-    ventana = MainWindow(db, config)
+    # Licencia local vinculada al HWID (inicio de sesión sin internet).
+    licensing = LicensingService(
+        LicenseStore(os.path.join(carpeta_datos, "license.json")))
+
+    login = LoginDialog(licensing)
+    if login.exec() != QDialog.DialogCode.Accepted or not licensing.session_user:
+        db.cerrar()
+        return 0
+
+    ventana = MainWindow(db, config, licensing)
     ventana.show()
     sys.exit(app.exec())
 

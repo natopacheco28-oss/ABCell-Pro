@@ -69,10 +69,10 @@ foreach ($file in @("adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll")) {
 
 $arguments = @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--noconsole",
                "--icon", $icon, "--version-file", "config/windows_version_info.txt", "--name", "ABCell Pro")
-foreach ($module in @("config.settings", "config.assets", "core.catalog_data", "database.db_manager",
+foreach ($module in @("config.settings", "config.assets", "core.catalog_data", "core.licensing", "database.db_manager",
                       "services.workshop_service", "integrations.adb_manager", "integrations.printer_58mm",
                       "integrations.ticket_image", "integrations.whatsapp_center", "ui.theme", "ui.icons",
-                      "ui.layouts", "ui.main_window", "PySide6.QtSvg")) {
+                      "ui.layouts", "ui.login_dialog", "ui.master_credentials_dialog", "ui.main_window", "PySide6.QtSvg")) {
     $arguments += @("--hidden-import", $module)
 }
 foreach ($folder in @("config", "core", "database", "services", "integrations", "ui")) {

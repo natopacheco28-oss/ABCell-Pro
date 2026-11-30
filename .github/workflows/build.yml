@@ -106,6 +106,7 @@ jobs:
             --hidden-import config.settings `
             --hidden-import config.assets `
             --hidden-import core.catalog_data `
+            --hidden-import core.licensing `
             --hidden-import database.db_manager `
             --hidden-import services.workshop_service `
             --hidden-import integrations.adb_manager `
@@ -115,6 +116,8 @@ jobs:
             --hidden-import ui.layouts `
             --hidden-import ui.theme `
             --hidden-import ui.icons `
+            --hidden-import ui.login_dialog `
+            --hidden-import ui.master_credentials_dialog `
             --hidden-import ui.main_window `
             --hidden-import PySide6.QtSvg `
             --add-data "config;config" `

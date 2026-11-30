@@ -338,3 +338,35 @@ def existe_icono(nombre: str) -> bool:
 
 def nombres_iconos() -> tuple:
     return tuple(sorted(_ICONO_PATHS.keys()))
+
+
+def cargar_icono_app() -> QIcon:
+    """Icono de la aplicación para ventana y barra de tareas (siempre válido).
+
+    Primero intenta el ICO multirresolución desde las ubicaciones robustas
+    (PyInstaller ``_MEIPASS``, módulo, carpeta del ejecutable). Si no hay
+    archivo accesible o Qt no lo lee, usa el PNG embebido en
+    ``config.assets.ICON_PNG_B64``. Así la barra de tareas nunca queda sin
+    marca, incluso si el empaquetado no incluyó el recurso.
+    """
+    from config.assets import ICON_PNG_B64
+    from config.branding import app_icon_candidates
+
+    for candidato in app_icon_candidates():
+        if not candidato.exists():
+            continue
+        icono_app = QIcon(str(candidato))
+        if not icono_app.isNull():
+            return icono_app
+
+    try:
+        import base64
+
+        png = base64.b64decode(ICON_PNG_B64)
+        pm = QPixmap()
+        pm.loadFromData(png, "PNG")
+        if not pm.isNull():
+            return QIcon(pm)
+    except Exception:
+        pass
+    return QIcon()

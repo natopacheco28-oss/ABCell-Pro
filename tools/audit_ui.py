@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTabWidget,
 )
 from config.settings import ConfigManager
+from core.licensing import LicenseStore, LicensingService
 from database.db_manager import DatabaseManager
 from integrations.ticket_image import generar_imagen_ticket
 from services.workshop_service import WorkshopService
@@ -84,6 +85,9 @@ def audit(output):
         config = ConfigManager(str(root / "config.json"))
         config.definir_codigo_maestro("prueba-no-produccion")
         db = DatabaseManager(str(root / "test.db"))
+        # Licencia por HWID: sesión maestra (nato/1208) para probar Ctrl+M.
+        licensing = LicensingService(LicenseStore(str(root / "license.json")))
+        licensing.verify_login("nato", "1208")
         try:
             service = WorkshopService(db, config)
             folio = service.crear_orden({
@@ -94,7 +98,7 @@ def audit(output):
             product_id = service.guardar_producto_inventario({
                 "nombre": "Pantalla Samsung Galaxy A54 de prueba", "stock": 3, "costo_compra": 450,
             })
-            window = MainWindow(db, config)
+            window = MainWindow(db, config, licensing)
             window.show()
             settle()
             sections = ["Órdenes de trabajo", "Nueva orden", "Inventario", "Catálogo y Ubicaciones",
@@ -144,6 +148,22 @@ def audit(output):
                     window._capturar_pantalla_adb()
                 with patch.object(window, "_autorizar_con_codigo", return_value=True):
                     window._abrir_modo_maestro()
+
+            # Diálogo Ctrl+M (credenciales del negocio): solo sesión maestra.
+            from ui.master_credentials_dialog import MasterCredentialsDialog
+
+            cred_dialog = MasterCredentialsDialog(licensing, window)
+            cred_dialog.show()
+            settle()
+            capture(cred_dialog, "Diálogo/Credenciales del negocio (Ctrl+M)", "monitor disponible", True)
+            cred_dialog.reject()
+
+            # Sin sesión maestra, Ctrl+M muestra aviso y no abre la ventana.
+            licensing.close_session()
+            with patch.object(QMessageBox, "information") as informacion:
+                window._abrir_credenciales_negocio()
+                informacion.assert_called_once()
+            licensing.verify_login("nato", "1208")
 
             # Botones estándar de Qt: confirmaciones, código maestro, selector de archivos.
             for buttons in (QMessageBox.Ok, QMessageBox.Yes | QMessageBox.No):

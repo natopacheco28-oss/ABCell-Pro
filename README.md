@@ -72,6 +72,17 @@ La interfaz conserva la lógica de negocio y las integraciones existentes. No es
 
 **Antes de actualizar una instalación real, cierra el programa y respalda `data/` y la ubicación antigua, si existe.** El paquete de código no incluye datos ni contraseñas reales.
 
+## Seguridad: inicio de sesión por HWID (sin internet)
+
+El software se protege con un **inicio de sesión vinculado al hardware de la PC (HWID)**, calculado íntegramente del equipo **sin conexión a internet**. Las credenciales se guardan en `data/license.json` (portable, junto al `.exe`); la clave del negocio solo se guarda como hash PBKDF2, nunca en claro.
+
+- **Usuario maestro por defecto:** `nato` / `1208`. Siempre puede entrar, en cualquier PC, para soporte y para autorizar un nuevo equipo.
+- **Ctrl+M (oculta):** con la sesión del maestro, fija el usuario y clave que usará el negocio en **esta PC**. No tiene botón ni opción visible en Configuración.
+- **Si el software se copia a otra PC**, el HWID no coincide: las credenciales del negocio se descartan y vuelven a ser las del desarrollador (`nato` / `1208`). Al entrar como maestro, puede definir las credenciales para la nueva PC con Ctrl+M.
+- El HWID se muestra en la ventana de login (8 caracteres) para que el soporte pueda identificar el equipo.
+
+El icono de la barra de tareas se carga de forma robusta: primero el ICO multirresolución (`ui/assets/abcell-pro.ico`, también incrustado en el `.exe` por PyInstaller) y, como recurso último, un PNG embebido en `config/assets.py`, para que la marca nunca falte aunque el empaquetado no incluya el recurso.
+
 ## Pruebas y verificación botón por botón
 
 ```bash

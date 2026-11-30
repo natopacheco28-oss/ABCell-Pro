@@ -1,8 +1,17 @@
 import ast
+import base64
+import io
 import unittest
 from pathlib import Path
 from PIL import Image
-from config.branding import APP_AUTHOR, APP_NAME, app_icon_path, app_logo_path
+from config.assets import ICON_PNG_B64
+from config.branding import (
+    APP_AUTHOR,
+    APP_NAME,
+    app_icon_candidates,
+    app_icon_path,
+    app_logo_path,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,6 +24,21 @@ class BrandingTests(unittest.TestCase):
         with Image.open(app_icon_path()) as icon:
             self.assertEqual(icon.format, "ICO")
             self.assertTrue({(16, 16), (32, 32), (48, 48), (256, 256)} <= icon.ico.sizes())
+
+    def test_icon_path_resolution_candidates(self):
+        # En el código fuente la ruta por defecto del módulo existe.
+        candidatos = app_icon_candidates()
+        self.assertTrue(candidatos)
+        self.assertTrue(app_icon_path().exists())
+        self.assertTrue(any(c.name == "abcell-pro.ico" for c in candidatos))
+
+    def test_embedded_icon_fallback_es_png_valido(self):
+        # El PNG embebido garantiza la marca en la barra de tareas aunque el
+        # ICO no esté accesible en el empaquetado.
+        datos = base64.b64decode(ICON_PNG_B64)
+        with Image.open(io.BytesIO(datos)) as icono:
+            self.assertEqual(icono.format, "PNG")
+            self.assertEqual(icono.size, (256, 256))
 
     def test_windows_metadata_has_correct_product_and_filename(self):
         metadata = (ROOT / "config/windows_version_info.txt").read_text(encoding="utf-8")
