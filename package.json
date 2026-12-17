@@ -1,0 +1,99 @@
+{
+  "name": "abcell-pro-electron",
+  "version": "1.3.3",
+  "private": true,
+  "description": "ABCell Pro - Sistema local de gestión de taller",
+  "main": "out/main/index.js",
+  "author": "ABCell Profesional",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "postinstall": "install-electron && electron-builder install-app-deps",
+    "build": "npm run typecheck && electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "node scripts/run-tests.mjs",
+    "test:e2e": "npm run build && playwright test",
+    "smoke:packaged": "node scripts/smoke-packaged.mjs",
+    "rebuild": "electron-rebuild -f -w better-sqlite3",
+    "dist": "npm run build && electron-builder",
+    "dist:dir": "npm run build && electron-builder --dir"
+  },
+  "build": {
+    "appId": "ABCell.ABCellPro.Electron",
+    "productName": "ABCell Pro",
+    "copyright": "© 2026 ABCell Profesional",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "out/**",
+      "resources/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**",
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/scripts",
+        "to": "scripts"
+      },
+      {
+        "from": "resources/assets",
+        "to": "assets"
+      },
+      {
+        "from": "resources/tools",
+        "to": "tools"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "resources/assets/abcell-pro.ico",
+      "artifactName": "${productName} V${version}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "${productName} V${version} Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ABCell Pro"
+    },
+    "portable": {
+      "artifactName": "${productName} V${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "@electron-toolkit/utils": "^4.0.0",
+    "@fontsource/inter": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "@playwright/test": "^1.65.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
